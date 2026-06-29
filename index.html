@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Greenfield Secondary School — Result Checker</title>
+<style>
+  :root {
+    --green-deep: #1a4731;
+    --green-mid: #2d6a4f;
+    --green-light: #52b788;
+    --gold: #f4a828;
+    --gold-light: #fde68a;
+    --cream: #fafaf7;
+    --ink: #1a1a1a;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --card-bg: #ffffff;
+    --fail-bg: #fef2f2;
+    --fail-color: #dc2626;
+    --pass-bg: #f0fdf4;
+    --pass-color: #16a34a;
+    --good-bg: #eff6ff;
+    --good-color: #1d4ed8;
+    --excel-bg: #fefce8;
+    --excel-color: #92400e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    background: linear-gradient(135deg, var(--green-deep) 0%, var(--green-mid) 100%);
+    color: #fff;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: 20%;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .header-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 24px 30px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .school-crest {
+    width: 64px; height: 64px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--green-deep);
+    letter-spacing: -1px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  .header-text h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  .header-text .sub {
+    font-size: 0.8rem;
+    opacity: 0.75;
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .session-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── SEARCH SECTION ─────────────────────── */
+  .search-section {
+    background: var(--green-deep);
+    padding: 0 24px 28px;
+  }
+  .search-wrapper {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .search-label {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 8px;
+  }
+  .search-row {
+    display: flex;
+    gap: 10px;
+  }
+  #searchInput {
+    flex: 1;
+    padding: 13px 16px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #searchInput::placeholder { color: rgba(255,255,255,0.45); }
+  #searchInput:focus { border-color: var(--gold); }
+  #searchBtn {
+    padding: 13px 24px;
+    background: var(--gold);
+    color: var(--green-deep);
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  #searchBtn:hover { opacity: 0.9; transform: translateY(-1px); }
+  #searchBtn:active { transform: translateY(0); }
+  .search-hint {
+    color: rgba(255,255,255,0.45);
+    font-size: 0.73rem;
+    margin-top: 6px;
+  }
+
+  /* ── MAIN CONTENT ───────────────────────── */
+  main {
+    max-width: 860px;
+    margin: 32px auto;
+    padding: 0 24px 60px;
+  }
+
+  /* ── LANDING STATE ──────────────────────── */
+  .landing {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .landing .icon { font-size: 3rem; margin-bottom: 16px; }
+  .landing h2 { font-size: 1.2rem; color: var(--green-deep); margin-bottom: 8px; }
+  .landing p { font-size: 0.9rem; line-height: 1.6; }
+
+  /* ── ERROR STATE ─────────────────────────── */
+  .error-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--fail-color);
+    background: var(--fail-bg);
+    border-radius: 12px;
+    border: 1px solid #fecaca;
+  }
+  .error-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .error-state h2 { font-size: 1rem; margin-bottom: 6px; }
+  .error-state p { font-size: 0.85rem; color: var(--muted); }
+
+  /* ── STUDENT CARD ───────────────────────── */
+  .student-header {
+    background: var(--card-bg);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  .student-avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--green-mid), var(--green-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; color: #fff; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .student-info h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--green-deep);
+  }
+  .student-meta {
+    display: flex;
+    gap: 14px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .meta-chip {
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: #f3f4f6;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  /* ── TERM TABS ───────────────────────────── */
+  .term-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+    background: #f1f5f9;
+    padding: 5px;
+    border-radius: 12px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 6px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--card-bg);
+    color: var(--green-deep);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+  }
+
+  /* ── RESULT PANEL ───────────────────────── */
+  .result-panel { display: none; }
+  .result-panel.active { display: block; }
+
+  /* summary strip */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .summary-card .s-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .summary-card .s-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--green-deep);
+    line-height: 1;
+  }
+  .summary-card .s-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* grade badge in summary */
+  .grade-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  .grade-A1 { background: var(--excel-bg); color: var(--excel-color); }
+  .grade-B2 { background: #f0fdf4; color: #15803d; }
+  .grade-B3 { background: #eff6ff; color: #1d4ed8; }
+  .grade-C4 { background: #f5f3ff; color: #6d28d9; }
+  .grade-C5 { background: #faf5ff; color: #7e22ce; }
+  .grade-D7 { background: #fff7ed; color: #c2410c; }
+  .grade-E8 { background: #fef3c7; color: #b45309; }
+  .grade-F9 { background: var(--fail-bg); color: var(--fail-color); }
+
+  /* remarks badge */
+  .remarks-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .badge-Excellent { background: var(--excel-bg); color: var(--excel-color); }
+  .badge-VeryGood  { background: #f0fdf4; color: #15803d; }
+  .badge-Good      { background: #eff6ff; color: #1d4ed8; }
+  .badge-Credit    { background: #f5f3ff; color: #6d28d9; }
+  .badge-Average   { background: #faf5ff; color: #7e22ce; }
+  .badge-Fair      { background: #fff7ed; color: #c2410c; }
+  .badge-Pass      { background: #fef3c7; color: #b45309; }
+  .badge-Fail      { background: var(--fail-bg); color: var(--fail-color); }
+
+  /* subject table */
+  .subject-table {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .subject-table table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .subject-table thead th {
+    background: var(--green-deep);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 11px 14px;
+    text-align: left;
+  }
+  .subject-table thead th:last-child,
+  .subject-table thead th:nth-child(2) { text-align: center; }
+  .subject-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .subject-table tbody tr:last-child { border-bottom: none; }
+  .subject-table tbody tr:hover { background: #f9fafb; }
+  .subject-table td {
+    padding: 12px 14px;
+    font-size: 0.88rem;
+  }
+  .subject-table td:nth-child(2) { text-align: center; }
+  .subject-table td:last-child { text-align: center; }
+  .subject-name { font-weight: 600; color: var(--ink); }
+  .score-cell { font-size: 1rem; font-weight: 700; }
+  .score-high { color: var(--green-mid); }
+  .score-mid  { color: #1d4ed8; }
+  .score-low  { color: var(--fail-color); }
+
+  /* Score bar */
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .score-bar {
+    flex: 1;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+  .bar-high { background: var(--green-light); }
+  .bar-mid  { background: #60a5fa; }
+  .bar-low  { background: #f87171; }
+
+  /* ── ANNUAL PANEL ───────────────────────── */
+  .annual-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .term-summary-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .term-summary-card .tc-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 8px;
+  }
+  .term-summary-card .tc-total {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--green-deep);
+  }
+  .term-summary-card .tc-avg {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .annual-final {
+    background: linear-gradient(135deg, var(--green-deep), var(--green-mid));
+    color: #fff;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .af-left h3 { font-size: 0.8rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; }
+  .af-left .af-total { font-size: 2.4rem; font-weight: 900; line-height: 1; margin-top: 4px; }
+  .af-left .af-avg { font-size: 1rem; opacity: 0.8; margin-top: 4px; }
+  .af-right { text-align: right; }
+  .af-right .af-pos { font-size: 0.78rem; opacity: 0.7; }
+  .af-right .af-pos-val { font-size: 2rem; font-weight: 900; }
+  .af-right .af-remarks { margin-top: 6px; }
+
+  /* progress bar for annual avg */
+  .annual-progress {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .ap-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ap-track {
+    height: 14px;
+    background: #e5e7eb;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .ap-fill {
+    height: 100%;
+    border-radius: 7px;
+    background: linear-gradient(90deg, var(--green-light), var(--green-mid));
+    transition: width 0.8s ease;
+  }
+
+  /* ── FOOTER ──────────────────────────────── */
+  footer {
+    text-align: center;
+    padding: 20px 24px 40px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+  footer strong { color: var(--green-deep); }
+
+  /* ── RESPONSIVE ──────────────────────────── */
+  @media (max-width: 600px) {
+    .header-inner { flex-wrap: wrap; gap: 12px; }
+    .session-badge { margin-left: 0; }
+    .summary-strip { grid-template-columns: repeat(2, 1fr); }
+    .annual-grid { grid-template-columns: repeat(1, 1fr); }
+    .score-bar-wrap { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .score-bar { width: 100%; }
+    .student-header { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="school-crest">GF</div>
+    <div class="header-text">
+      <h1>Greenfield Secondary School</h1>
+      <div class="sub">P.M.B 1234, Awka, Anambra State &nbsp;·&nbsp; Online Result Checker</div>
+    </div>
+    <div class="session-badge">2024 / 2025 Session</div>
+  </div>
+</header>
+
+<div class="search-section">
+  <div class="search-wrapper">
+    <label class="search-label">Check Your Result</label>
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Enter Admission Number or Student Name…" autocomplete="off" />
+      <button id="searchBtn" onclick="doSearch()">Check Result</button>
+    </div>
+    <div class="search-hint">e.g. SSS/21/1405 &nbsp;or&nbsp; Michael Chijioke Umeh</div>
+  </div>
+</div>
+
+<main id="mainContent">
+  <div class="landing" id="landingState">
+    <div class="icon">🎓</div>
+    <h2>Welcome to Greenfield Result Portal</h2>
+    <p>Enter your Admission Number or full name above<br>to view your academic results for the 2024/2025 session.</p>
+  </div>
+</main>
+
+<footer>
+  <strong>Greenfield Secondary School</strong> &nbsp;·&nbsp; SS2B &nbsp;·&nbsp; 2024/2025 Academic Session
+  <br>Prepared by: OfficialMaster_P &nbsp;·&nbsp; This portal is for official school use only.
+</footer>
+
+<script>
+const SUBJECTS = [
+  'English Language','Mathematics','General Mathematics',
+  'Biology','Chemistry','Physics','Agricultural Science','History'
+];
+
+const DATA = {"SSS/21/1401":{"term1":{"name":"John Chukwudi Okeke","scores":[6,9,23,12,10,10,16,8],"total":94,"average":11.75,"position":20,"grade":"F9","remarks":"Fail"},"term2":{"name":"John Chukwudi Okeke","scores":[44,31,14,35,19,21,18,38],"total":220,"average":27.5,"position":15,"grade":"E8","remarks":"Pass"},"term3":{"name":"John Chukwudi Okeke","scores":[44,33,40,37,35,25,13,36],"total":263,"average":32.88,"position":15,"grade":"D7","remarks":"Fair"},"annual":{"name":"John Chukwudi Okeke","t1_total":94,"t1_avg":11.75,"t2_total":220,"t2_avg":27.5,"t3_total":220,"t3_avg":27.5,"annual_total":534,"annual_avg":22.25,"position":17,"grade":"E8","remarks":"Pass"}},"SSS/21/1402":{"term1":{"name":"Mary Ifeoma Eze","scores":[40,49,64,66,56,41,46,55],"total":417,"average":52.12,"position":11,"grade":"B3","remarks":"Good"},"term2":{"name":"Mary Ifeoma Eze","scores":[69,64,50,42,57,43,59,46],"total":430,"average":53.75,"position":9,"grade":"B3","remarks":"Good"},"term3":{"name":"Mary Ifeoma Eze","scores":[49,45,68,53,66,57,59,45],"total":442,"average":55.25,"position":8,"grade":"B3","remarks":"Good"},"annual":{"name":"Mary Ifeoma Eze","t1_total":417,"t1_avg":52.12,"t2_total":430,"t2_avg":53.75,"t3_total":430,"t3_avg":53.75,"annual_total":1277,"annual_avg":53.208,"position":9,"grade":"B3","remarks":"Good"}},"SSS/21/1403":{"term1":{"name":"David Chinedu Obi","scores":[20,35,26,40,44,44,22,38],"total":269,"average":33.62,"position":15,"grade":"D7","remarks":"Fair"},"term2":{"name":"David Chinedu Obi","scores":[9,24,26,18,28,35,20,18],"total":178,"average":22.25,"position":16,"grade":"E8","remarks":"Pass"},"term3":{"name":"David Chinedu Obi","scores":[35,44,26,24,18,9,39,32],"total":227,"average":28.38,"position":17,"grade":"E8","remarks":"Pass"},"annual":{"name":"David Chinedu Obi","t1_total":269,"t1_avg":33.62,"t2_total":178,"t2_avg":22.25,"t3_total":178,"t3_avg":22.25,"annual_total":625,"annual_avg":26.042,"position":15,"grade":"E8","remarks":"Pass"}},"SSS/21/1404":{"term1":{"name":"Patricia Amarachi Nneka","scores":[20,23,7,14,11,22,7,18],"total":122,"average":15.25,"position":18,"grade":"F9","remarks":"Fail"},"term2":{"name":"Patricia Amarachi Nneka","scores":[24,23,19,15,23,13,20,9],"total":146,"average":18.25,"position":17,"grade":"F9","remarks":"Fail"},"term3":{"name":"Patricia Amarachi Nneka","scores":[24,22,12,10,5,13,20,11],"total":117,"average":14.62,"position":20,"grade":"F9","remarks":"Fail"},"annual":{"name":"Patricia Amarachi Nneka","t1_total":122,"t1_avg":15.25,"t2_total":146,"t2_avg":18.25,"t3_total":146,"t3_avg":18.25,"annual_total":414,"annual_avg":17.25,"position":18,"grade":"F9","remarks":"Fail"}},"SSS/21/1405":{"term1":{"name":"Michael Chijioke Umeh","scores":[69,64,61,67,65,64,62,66],"total":518,"average":64.75,"position":5,"grade":"B2","remarks":"Very Good"},"term2":{"name":"Michael Chijioke Umeh","scores":[61,65,67,68,70,69,66,70],"total":536,"average":67.0,"position":5,"grade":"A1","remarks":"Excellent"},"term3":{"name":"Michael Chijioke Umeh","scores":[63,61,64,65,60,64,64,61],"total":502,"average":62.75,"position":6,"grade":"B2","remarks":"Very Good"},"annual":{"name":"Michael Chijioke Umeh","t1_total":518,"t1_avg":64.75,"t2_total":536,"t2_avg":67.0,"t3_total":536,"t3_avg":67.0,"annual_total":1590,"annual_avg":66.25,"position":5,"grade":"B2","remarks":"Very Good"}},"SSS/21/1406":{"term1":{"name":"Chisom Peace Nwosu","scores":[23,12,8,17,15,13,9,14],"total":111,"average":13.88,"position":19,"grade":"F9","remarks":"Fail"},"term2":{"name":"Chisom Peace Nwosu","scores":[52,40,47,44,49,58,56,49],"total":395,"average":49.38,"position":13,"grade":"C4","remarks":"Credit"},"term3":{"name":"Chisom Peace Nwosu","scores":[41,51,64,57,44,66,65,52],"total":440,"average":55.0,"position":9,"grade":"B3","remarks":"Good"},"annual":{"name":"Chisom Peace Nwosu","t1_total":111,"t1_avg":13.88,"t2_total":395,"t2_avg":49.38,"t3_total":395,"t3_avg":49.38,"annual_total":901,"annual_avg":37.542,"position":14,"grade":"D7","remarks":"Fair"}},"SSS/21/1407":{"term1":{"name":"Emeka Daniel Ibe","scores":[55,60,49,32,53,45,33,39],"total":366,"average":45.75,"position":13,"grade":"C5","remarks":"Average"},"term2":{"name":"Emeka Daniel Ibe","scores":[50,53,54,51,52,40,59,43],"total":402,"average":50.25,"position":12,"grade":"B3","remarks":"Good"},"term3":{"name":"Emeka Daniel Ibe","scores":[54,36,33,48,49,59,52,38],"total":369,"average":46.12,"position":14,"grade":"C5","remarks":"Average"},"annual":{"name":"Emeka Daniel Ibe","t1_total":366,"t1_avg":45.75,"t2_total":402,"t2_avg":50.25,"t3_total":402,"t3_avg":50.25,"annual_total":1170,"annual_avg":48.75,"position":13,"grade":"C4","remarks":"Credit"}},"SSS/21/1408":{"term1":{"name":"Blessing Adaora Ugo","scores":[45,45,56,66,66,56,42,47],"total":423,"average":52.88,"position":10,"grade":"B3","remarks":"Good"},"term2":{"name":"Blessing Adaora Ugo","scores":[63,46,62,41,61,43,51,59],"total":426,"average":53.25,"position":10,"grade":"B3","remarks":"Good"},"term3":{"name":"Blessing Adaora Ugo","scores":[70,69,70,70,69,70,70,70],"total":558,"average":69.75,"position":2,"grade":"A1","remarks":"Excellent"},"annual":{"name":"Blessing Adaora Ugo","t1_total":423,"t1_avg":52.88,"t2_total":426,"t2_avg":53.25,"t3_total":426,"t3_avg":53.25,"annual_total":1275,"annual_avg":53.125,"position":10,"grade":"B3","remarks":"Good"}},"SSS/21/1409":{"term1":{"name":"Samuel Chinedu Nwankwo","scores":[46,41,51,41,62,58,56,47],"total":402,"average":50.25,"position":12,"grade":"B3","remarks":"Good"},"term2":{"name":"Samuel Chinedu Nwankwo","scores":[46,42,66,65,46,48,42,64],"total":419,"average":52.38,"position":11,"grade":"B3","remarks":"Good"},"term3":{"name":"Samuel Chinedu Nwankwo","scores":[64,43,51,57,52,56,61,48],"total":432,"average":54.0,"position":10,"grade":"B3","remarks":"Good"},"annual":{"name":"Samuel Chinedu Nwankwo","t1_total":402,"t1_avg":50.25,"t2_total":419,"t2_avg":52.38,"t3_total":419,"t3_avg":52.38,"annual_total":1240,"annual_avg":51.667,"position":11,"grade":"B3","remarks":"Good"}},"SSS/21/1410":{"term1":{"name":"Joy Chioma Anyanwu","scores":[70,70,69,69,69,69,70,69],"total":555,"average":69.38,"position":4,"grade":"A1","remarks":"Excellent"},"term2":{"name":"Joy Chioma Anyanwu","scores":[70,70,70,70,69,70,69,69],"total":557,"average":69.62,"position":2,"grade":"A1","remarks":"Excellent"},"term3":{"name":"Joy Chioma Anyanwu","scores":[70,69,70,70,69,70,69,70],"total":557,"average":69.62,"position":3,"grade":"A1","remarks":"Excellent"},"annual":{"name":"Joy Chioma Anyanwu","t1_total":555,"t1_avg":69.38,"t2_total":557,"t2_avg":69.62,"t3_total":557,"t3_avg":69.62,"annual_total":1669,"annual_avg":69.542,"position":2,"grade":"B2","remarks":"Very Good"}},"SSS/21/1411":{"term1":{"name":"Peter Ifeanyi Okafor","scores":[54,65,48,60,70,66,65,70],"total":498,"average":62.25,"position":6,"grade":"B2","remarks":"Very Good"},"term2":{"name":"Peter Ifeanyi Okafor","scores":[67,67,46,68,47,62,51,65],"total":473,"average":59.12,"position":8,"grade":"B2","remarks":"Very Good"},"term3":{"name":"Peter Ifeanyi Okafor","scores":[53,56,57,55,55,54,69,54],"total":453,"average":56.62,"position":7,"grade":"B3","remarks":"Good"},"annual":{"name":"Peter Ifeanyi Okafor","t1_total":498,"t1_avg":62.25,"t2_total":473,"t2_avg":59.12,"t3_total":473,"t3_avg":59.12,"annual_total":1444,"annual_avg":60.167,"position":8,"grade":"B2","remarks":"Very Good"}},"SSS/21/1412":{"term1":{"name":"Esther Chinaza Agu","scores":[42,45,37,13,43,22,29,41],"total":272,"average":34.0,"position":14,"grade":"D7","remarks":"Fair"},"term2":{"name":"Esther Chinaza Agu","scores":[22,19,21,10,16,19,19,9],"total":135,"average":16.88,"position":18,"grade":"F9","remarks":"Fail"},"term3":{"name":"Esther Chinaza Agu","scores":[40,35,38,32,26,18,17,25],"total":231,"average":28.88,"position":16,"grade":"E8","remarks":"Pass"},"annual":{"name":"Esther Chinaza Agu","t1_total":272,"t1_avg":34.0,"t2_total":135,"t2_avg":16.88,"t3_total":135,"t3_avg":16.88,"annual_total":542,"annual_avg":22.583,"position":16,"grade":"E8","remarks":"Pass"}},"SSS/21/1413":{"term1":{"name":"Kingsley Tochukwu Maduka","scores":[63,62,53,54,62,53,60,57],"total":464,"average":58.0,"position":7,"grade":"B3","remarks":"Good"},"term2":{"name":"Kingsley Tochukwu Maduka","scores":[69,66,61,61,65,67,70,70],"total":529,"average":66.12,"position":6,"grade":"A1","remarks":"Excellent"},"term3":{"name":"Kingsley Tochukwu Maduka","scores":[46,40,45,45,54,64,59,68],"total":421,"average":52.62,"position":12,"grade":"B3","remarks":"Good"},"annual":{"name":"Kingsley Tochukwu Maduka","t1_total":464,"t1_avg":58.0,"t2_total":529,"t2_avg":66.12,"t3_total":529,"t3_avg":66.12,"annual_total":1522,"annual_avg":63.417,"position":6,"grade":"B2","remarks":"Very Good"}},"SSS/21/1414":{"term1":{"name":"Victoria Ifunanya Obi","scores":[14,24,18,22,12,22,25,12],"total":149,"average":18.62,"position":16,"grade":"F9","remarks":"Fail"},"term2":{"name":"Victoria Ifunanya Obi","scores":[14,5,6,10,12,20,24,23],"total":114,"average":14.25,"position":20,"grade":"F9","remarks":"Fail"},"term3":{"name":"Victoria Ifunanya Obi","scores":[21,11,17,17,25,13,11,22],"total":137,"average":17.12,"position":18,"grade":"F9","remarks":"Fail"},"annual":{"name":"Victoria Ifunanya Obi","t1_total":149,"t1_avg":18.62,"t2_total":114,"t2_avg":14.25,"t3_total":114,"t3_avg":14.25,"annual_total":377,"annual_avg":15.708,"position":20,"grade":"F9","remarks":"Fail"}},"SSS/21/1415":{"term1":{"name":"Ibrahim Abdullahi","scores":[70,70,69,69,70,70,69,69],"total":556,"average":69.5,"position":2,"grade":"A1","remarks":"Excellent"},"term2":{"name":"Ibrahim Abdullahi","scores":[69,69,70,69,69,69,70,70],"total":555,"average":69.38,"position":3,"grade":"A1","remarks":"Excellent"},"term3":{"name":"Ibrahim Abdullahi","scores":[69,69,69,70,70,69,70,69],"total":555,"average":69.38,"position":4,"grade":"A1","remarks":"Excellent"},"annual":{"name":"Ibrahim Abdullahi","t1_total":556,"t1_avg":69.5,"t2_total":555,"t2_avg":69.38,"t3_total":555,"t3_avg":69.38,"annual_total":1666,"annual_avg":69.417,"position":3,"grade":"B2","remarks":"Very Good"}},"SSS/21/1416":{"term1":{"name":"Goodness Chiamaka O.","scores":[62,43,69,54,59,64,44,50],"total":445,"average":55.62,"position":9,"grade":"B3","remarks":"Good"},"term2":{"name":"Goodness Chiamaka O.","scores":[41,47,61,51,47,42,45,58],"total":392,"average":49.0,"position":14,"grade":"C5","remarks":"Average"},"term3":{"name":"Goodness Chiamaka O.","scores":[64,51,58,47,49,40,54,42],"total":405,"average":50.62,"position":13,"grade":"B3","remarks":"Good"},"annual":{"name":"Goodness Chiamaka O.","t1_total":445,"t1_avg":55.62,"t2_total":392,"t2_avg":49.0,"t3_total":392,"t3_avg":49.0,"annual_total":1229,"annual_avg":51.208,"position":12,"grade":"B3","remarks":"Good"}},"SSS/21/1417":{"term1":{"name":"Sunday Oghenefego","scores":[69,70,69,70,70,70,70,68],"total":556,"average":69.5,"position":2,"grade":"A1","remarks":"Excellent"},"term2":{"name":"Sunday Oghenefego","scores":[68,68,69,69,68,69,68,69],"total":548,"average":68.5,"position":4,"grade":"A1","remarks":"Excellent"},"term3":{"name":"Sunday Oghenefego","scores":[68,70,68,70,70,68,70,69],"total":553,"average":69.12,"position":5,"grade":"A1","remarks":"Excellent"},"annual":{"name":"Sunday Oghenefego","t1_total":556,"t1_avg":69.5,"t2_total":548,"t2_avg":68.5,"t3_total":548,"t3_avg":68.5,"annual_total":1652,"annual_avg":68.833,"position":4,"grade":"B2","remarks":"Very Good"}},"SSS/21/1418":{"term1":{"name":"Precious Uchenna N.","scores":[60,61,62,61,70,56,52,41],"total":463,"average":57.88,"position":8,"grade":"B3","remarks":"Good"},"term2":{"name":"Precious Uchenna N.","scores":[63,61,61,68,68,49,54,67],"total":491,"average":61.38,"position":7,"grade":"B2","remarks":"Very Good"},"term3":{"name":"Precious Uchenna N.","scores":[42,66,54,48,48,65,52,55],"total":430,"average":53.75,"position":11,"grade":"B3","remarks":"Good"},"annual":{"name":"Precious Uchenna N.","t1_total":463,"t1_avg":57.88,"t2_total":491,"t2_avg":61.38,"t3_total":491,"t3_avg":61.38,"annual_total":1445,"annual_avg":60.208,"position":7,"grade":"B2","remarks":"Very Good"}},"SSS/21/1419":{"term1":{"name":"Victor Chukwuemeka","scores":[70,70,70,70,70,70,70,70],"total":560,"average":70.0,"position":1,"grade":"A1","remarks":"Excellent"},"term2":{"name":"Victor Chukwuemeka","scores":[70,70,70,70,70,70,70,70],"total":560,"average":70.0,"position":1,"grade":"A1","remarks":"Excellent"},"term3":{"name":"Victor Chukwuemeka","scores":[70,70,70,70,70,70,70,70],"total":560,"average":70.0,"position":1,"grade":"A1","remarks":"Excellent"},"annual":{"name":"Victor Chukwuemeka","t1_total":560,"t1_avg":70.0,"t2_total":560,"t2_avg":70.0,"t3_total":560,"t3_avg":70.0,"annual_total":1680,"annual_avg":70.0,"position":1,"grade":"B2","remarks":"Very Good"}},"SSS/21/1420":{"term1":{"name":"Happiness Nkiruka B.","scores":[22,16,13,13,19,10,16,20],"total":129,"average":16.12,"position":17,"grade":"F9","remarks":"Fail"},"term2":{"name":"Happiness Nkiruka B.","scores":[16,16,14,17,24,23,8,12],"total":130,"average":16.25,"position":19,"grade":"F9","remarks":"Fail"},"term3":{"name":"Happiness Nkiruka B.","scores":[15,25,24,14,11,5,20,11],"total":125,"average":15.62,"position":19,"grade":"F9","remarks":"Fail"},"annual":{"name":"Happiness Nkiruka B.","t1_total":129,"t1_avg":16.12,"t2_total":130,"t2_avg":16.25,"t3_total":130,"t3_avg":16.25,"annual_total":389,"annual_avg":16.208,"position":19,"grade":"F9","remarks":"Fail"}}};
+
+let currentAdm = null;
+let currentTab = 'term1';
+
+// Allow Enter key
+document.getElementById('searchInput').addEventListener('keydown', function(e){
+  if(e.key === 'Enter') doSearch();
+});
+
+function doSearch() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  if (!query) return;
+
+  let found = null;
+  // Try admission number first
+  for (const [adm, data] of Object.entries(DATA)) {
+    if (adm.toLowerCase() === query) { found = adm; break; }
+  }
+  // Try by name
+  if (!found) {
+    for (const [adm, data] of Object.entries(DATA)) {
+      if (data.term1.name.toLowerCase().includes(query)) { found = adm; break; }
+    }
+  }
+
+  const main = document.getElementById('mainContent');
+  if (!found) {
+    main.innerHTML = `
+      <div class="error-state">
+        <div class="icon">🔍</div>
+        <h2>Student not found</h2>
+        <p>No result found for "<strong>${escHtml(query)}</strong>".<br>
+        Please check the admission number or name and try again.</p>
+      </div>`;
+    return;
+  }
+
+  currentAdm = found;
+  currentTab = 'term1';
+  renderResult(found);
+}
+
+function renderResult(adm) {
+  const d = DATA[adm];
+  const name = d.term1.name;
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+
+  const main = document.getElementById('mainContent');
+  main.innerHTML = `
+    <div class="student-header">
+      <div class="student-avatar">${initials}</div>
+      <div class="student-info">
+        <h2>${escHtml(name)}</h2>
+        <div class="student-meta">
+          <span class="meta-chip">📋 ${adm}</span>
+          <span class="meta-chip">🏫 Class SS2B</span>
+          <span class="meta-chip">📅 2024/2025 Session</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="term-tabs">
+      <button class="tab-btn active" id="tab-term1"  onclick="switchTab('term1')">1st Term</button>
+      <button class="tab-btn"        id="tab-term2"  onclick="switchTab('term2')">2nd Term</button>
+      <button class="tab-btn"        id="tab-term3"  onclick="switchTab('term3')">3rd Term</button>
+      <button class="tab-btn"        id="tab-annual" onclick="switchTab('annual')">Annual</button>
+    </div>
+
+    <div id="panel-term1"  class="result-panel active">${renderTermPanel(d.term1, 'First Term', 560)}</div>
+    <div id="panel-term2"  class="result-panel">${renderTermPanel(d.term2, 'Second Term', 560)}</div>
+    <div id="panel-term3"  class="result-panel">${renderTermPanel(d.term3, 'Third Term', 560)}</div>
+    <div id="panel-annual" class="result-panel">${renderAnnualPanel(d.annual)}</div>
+  `;
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['term1','term2','term3','annual'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t === tab);
+    document.getElementById('panel-'+t).classList.toggle('active', t === tab);
+  });
+}
+
+function renderTermPanel(data, label, maxTotal) {
+  const remarkKey = data.remarks.replace(' ','');
+  return `
+    <div class="summary-strip">
+      <div class="summary-card">
+        <div class="s-label">Total Score</div>
+        <div class="s-value">${data.total}</div>
+        <div class="s-sub">out of ${maxTotal}</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">Average</div>
+        <div class="s-value">${data.average}%</div>
+        <div class="s-sub">class avg ~47%</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">Position</div>
+        <div class="s-value">${ordinal(data.position)}</div>
+        <div class="s-sub">out of 20</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">Grade</div>
+        <div class="s-value"><span class="grade-badge grade-${data.grade}">${data.grade}</span></div>
+        <div class="s-sub"><span class="remarks-badge badge-${remarkKey}">${data.remarks}</span></div>
+      </div>
+    </div>
+
+    <div class="subject-table">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Subject</th>
+            <th style="text-align:left">Score (out of 70)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${data.scores.map((score, i) => {
+            const pct = Math.round((score / 70) * 100);
+            const cls = pct >= 60 ? 'high' : pct >= 40 ? 'mid' : 'low';
+            return `<tr>
+              <td style="color:var(--muted);font-size:0.8rem;font-weight:600">${i+1}</td>
+              <td><span class="subject-name">${SUBJECTS[i]}</span></td>
+              <td>
+                <div class="score-bar-wrap">
+                  <span class="score-cell score-${cls}">${score}</span>
+                  <div class="score-bar">
+                    <div class="score-bar-fill bar-${cls}" style="width:${pct}%"></div>
+                  </div>
+                  <span style="font-size:0.72rem;color:var(--muted);min-width:30px">${pct}%</span>
+                </div>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderAnnualPanel(data) {
+  const annPct = Math.round((data.annual_total / 1680) * 100);
+  const remarkKey = data.remarks.replace(' ','');
+  return `
+    <div class="annual-final">
+      <div class="af-left">
+        <h3>Annual Total Score</h3>
+        <div class="af-total">${data.annual_total} <span style="font-size:1rem;opacity:0.6">/ 1680</span></div>
+        <div class="af-avg">Average: ${data.annual_avg.toFixed(2)}%</div>
+      </div>
+      <div class="af-right">
+        <div class="af-pos">Position in Class</div>
+        <div class="af-pos-val">${ordinal(data.position)} <span style="font-size:0.9rem;opacity:0.6">of 20</span></div>
+        <div class="af-remarks"><span class="grade-badge grade-${data.grade}" style="background:rgba(255,255,255,0.2);color:#fff">${data.grade} — ${data.remarks}</span></div>
+      </div>
+    </div>
+
+    <div class="annual-progress">
+      <div class="ap-label">
+        <span>Annual Performance</span>
+        <span>${annPct}%</span>
+      </div>
+      <div class="ap-track">
+        <div class="ap-fill" style="width:${annPct}%"></div>
+      </div>
+    </div>
+
+    <div class="annual-grid">
+      <div class="term-summary-card">
+        <div class="tc-label">1st Term</div>
+        <div class="tc-total">${data.t1_total}<span style="font-size:0.8rem;color:var(--muted)">/560</span></div>
+        <div class="tc-avg">Avg: ${data.t1_avg}%</div>
+      </div>
+      <div class="term-summary-card">
+        <div class="tc-label">2nd Term</div>
+        <div class="tc-total">${data.t2_total}<span style="font-size:0.8rem;color:var(--muted)">/560</span></div>
+        <div class="tc-avg">Avg: ${data.t2_avg}%</div>
+      </div>
+      <div class="term-summary-card">
+        <div class="tc-label">3rd Term</div>
+        <div class="tc-total">${data.t3_total}<span style="font-size:0.8rem;color:var(--muted)">/560</span></div>
+        <div class="tc-avg">Avg: ${data.t3_avg}%</div>
+      </div>
+    </div>
+  `;
+}
+
+function ordinal(n) {
+  if (n <= 0) return '—';
+  const s = ['th','st','nd','rd'];
+  const v = n % 100;
+  return n + (s[(v-20)%10] || s[v] || s[0]);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
